@@ -92,14 +92,67 @@ struct LongTranCredit: View {
                                 .font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 46)
                                 .foregroundStyle(item.color)
-                                .background(item.color.opacity(0.12), in: Capsule())
-                                .overlay(Capsule().stroke(item.color, lineWidth: 1.5))
+                                .background(item.color.opacity(0.12), in: CyberCut())
+                                .overlay(CyberCut().strokeBorder(item.color, lineWidth: 1.5))
                                 .shadow(color: item.color.opacity(0.45), radius: 6)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Khung vát cạnh cyberpunk: cắt chéo góc trên trái và góc dưới phải.
+struct CyberCut: InsettableShape {
+    var cut: CGFloat = 12
+    var inset: CGFloat = 0
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset)
+        let c = min(cut, min(r.width, r.height) / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + c, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
+        p.closeSubpath()
+        return p
+    }
+    func inset(by amount: CGFloat) -> CyberCut { var s = self; s.inset += amount; return s }
+}
+
+/// Nền một mục cài đặt: thẻ vát cạnh viền neon.
+struct CyberRowBackground: View {
+    var body: some View {
+        CyberCut()
+            .fill(CyberTheme.card)
+            .overlay(CyberCut().strokeBorder(CyberTheme.cyan.opacity(0.55), lineWidth: 1))
+            .padding(.vertical, 2)
+    }
+}
+
+extension View {
+    func cyberRows() -> some View {
+        listRowBackground(CyberRowBackground()).listRowSeparator(.hidden)
+    }
+}
+
+/// Nút vát cạnh. filled: nút chính.
+struct CyberButtonStyle: ButtonStyle {
+    var filled = false
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 18)
+            .frame(minHeight: 46)
+            .foregroundStyle(filled ? Color.black : CyberTheme.cyan)
+            .background(filled ? CyberTheme.cyan : CyberTheme.cyan.opacity(0.12), in: CyberCut())
+            .overlay(CyberCut().strokeBorder(CyberTheme.cyan, lineWidth: 1.5))
+            .contentShape(CyberCut())
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
     }
 }

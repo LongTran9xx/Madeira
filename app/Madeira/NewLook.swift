@@ -52,8 +52,20 @@ enum NewLook {
 /// grouped background (Apple rulebook 4.18), no material in the content (5.1).
 struct NewLookCard: ViewModifier {
     var radius: CGFloat = 22
+    @Environment(\.newLookOverArt) private var overArt
     func body(content: Content) -> some View {
-        content.background(CyberTheme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        content.background(overArt ? Color.black.opacity(0.45) : CyberTheme.card,
+                           in: CyberCut(cut: 16))
+            .overlay(CyberCut(cut: 16).strokeBorder(CyberTheme.cyan.opacity(0.55), lineWidth: 1))
+    }
+}
+
+/// (library-home) The view is over a game's art: its cards let the art through.
+private struct NewLookOverArtKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var newLookOverArt: Bool {
+        get { self[NewLookOverArtKey.self] }
+        set { self[NewLookOverArtKey.self] = newValue }
     }
 }
 
@@ -885,7 +897,7 @@ struct NewLookSmallButton: View {
         Button(action: action) {
             if let symbol { Label(title, systemImage: symbol) } else { Text(title) }
         }
-        .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+        .buttonStyle(CyberButtonStyle())
         .padItem(id, capsule: true, press: action)
     }
 }
@@ -1951,11 +1963,11 @@ struct NewLookSheetButton: View {
     var symbol: String?
     var filled = false
     let action: () -> Void
+    @Environment(\.startGlass) private var glass
     var body: some View {
         Group {
-            if filled { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+            button.buttonStyle(CyberButtonStyle(filled: filled))
         }
-        .buttonBorderShape(.capsule).controlSize(.large)
         .padItem(id, capsule: true, press: action)
     }
     private var button: some View {
@@ -1968,19 +1980,34 @@ struct NewLookSheetButton: View {
     }
 }
 
+private struct StartGlassKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// (start-glass) Inside the glass card of a stopped start (StockStartCard, Library.swift).
+    var startGlass: Bool {
+        get { self[StartGlassKey.self] }
+        set { self[StartGlassKey.self] = newValue }
+    }
+}
+
+/// (start-glass) The second buttons on the glass card: a clear white tint, so the glass under them shows.
+/// Not glass themselves, because glass on glass blurs nothing.
+private struct GlassCardButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 20).frame(minHeight: 50)
+            .foregroundStyle(.white)
+            .background(Capsule().fill(.white.opacity(configuration.isPressed ? 0.3 : 0.16)))
+            .contentShape(Capsule())
+    }
+}
+
 /// Play's look: Apple's prominent button, a capsule. Over cover art (the Library's banner) on
 /// iOS 26 it is Apple's prominent glass (controls over rich content: Apple rulebook 5.5); on a
 /// page it is the filled button, because glass stays out of the content (5.1).
 struct LookPlayStyle: ViewModifier {
     var overArt = false
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     func body(content: Content) -> some View {
-        // (stock-apple) Apple's plain prominent button, no glass press glow (StockApple).
-        if #available(iOS 26.0, *), overArt, !reduceTransparency, !StockApple.on {
-            content.buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
-        } else {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
-        }
+        content.buttonStyle(CyberButtonStyle(filled: true))
     }
 }
 
@@ -2288,6 +2315,13 @@ struct NewLookSettingsList: View {
     @State private var free: Int64?
     var body: some View {
         NewLookListPage(top: top, topID: jit.enabled ? "set-status" : "status") {
+            Group {
+            Section {
+                LongTranCredit()
+                    .padding(.vertical, 8)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
             Section {
                 // JIT off: the row is the button that starts it (status sits next to what it
                 // describes: Apple rulebook 11.27).
@@ -2373,6 +2407,8 @@ struct NewLookSettingsList: View {
             // The update check ("You have the latest build", or the update steps) under the Version row, not on the
             // Credits page. env.MADEIRA_VERSION_IN_SETTINGS = 0 puts it back there.
             if AppVersionInfo.inSettings, AppVersionInfo.checkEnabled { AppVersionSection(embedded: true) }
+            }
+            .cyberRows()
         }
         .confirmationDialog(iconStore.map { String(format: L("%@ icon"), $0.name) } ?? "",
                             isPresented: Binding(get: { iconStore != nil }, set: { if !$0 { iconStore = nil } }),
