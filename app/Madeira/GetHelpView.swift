@@ -1779,7 +1779,7 @@ struct GetHelpSheet: View {
             screen
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.systemGroupedBackground))
+                .background(CyberTheme.bg)
                 .navigationTitle("Get Help").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -1906,7 +1906,7 @@ struct GetHelpSheet: View {
                 .lineLimit(4, reservesSpace: true)
                 .focused($typing)
                 .padding(10)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+                .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 10))
                 .onChange(of: typed) { _, now in
                     let kept = GetHelpCore.capWords(now)
                     if kept != now { typed = kept }
@@ -2076,7 +2076,7 @@ struct GetHelpSheet: View {
                 .foregroundStyle(.primary)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 14))
                 .padding(.bottom, answer.request_id == nil ? 12 : 6)
                 engineBackRow
                 // (works-now) The report is already with the team: nothing more to send.

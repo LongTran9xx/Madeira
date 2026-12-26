@@ -44,7 +44,7 @@ struct FluxSplit<Rail: View, Stage: View>: View {
                 .padScrollFollow(reader)
             }
             .frame(width: FluxLook.rowRailWidth(width))
-            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .background(CyberTheme.bg.ignoresSafeArea())
             Divider().ignoresSafeArea()
             stage().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -283,7 +283,7 @@ struct FluxGameBackdrop: View {
     var revision = 0
     @State private var cover: UIImage?
     var body: some View {
-        let base = Color(uiColor: .systemGroupedBackground)
+        let base = CyberTheme.bg
         ZStack {
             base
             GeometryReader { geo in

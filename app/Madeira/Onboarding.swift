@@ -292,7 +292,7 @@ struct OnboardingView: View {
                 .animation(fadeOnly ? .easeInOut(duration: 0.15) : .default, value: pairing.phase)
                 .animation(fadeOnly ? .easeInOut(duration: 0.15) : nil, value: model.step)
             }
-            .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+            .background(CyberBackground())
         }
         .interactiveDismissDisabled()
         .sheet(isPresented: $showSignIn) { SteamSignInView() }
@@ -366,6 +366,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 20) {
+            LongTranCredit()
             Image(systemName: "gamecontroller.fill").font(.system(size: 52)).foregroundStyle(.tint).accessibilityHidden(true)
             if model.since > 0 {
                 // After an update: only the pages added since this device last ran setup.
@@ -556,7 +557,7 @@ struct OnboardingView: View {
                 }
             }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground),
+            .background(CyberTheme.card,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
@@ -632,7 +633,7 @@ struct OnboardingView: View {
             }
             Toggle("Use it for JIT", isOn: $shortcut.enabled)
                 .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(Color(uiColor: .secondarySystemGroupedBackground),
+                .background(CyberTheme.card,
                             in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             primary("Continue", symbol: "arrow.right") {
                 LogStore.shared.log("[onboarding] JIT shortcut on=\(shortcut.enabled ? 1 : 0)")
@@ -793,7 +794,7 @@ struct OnboardingView: View {
                     partRow("Wine Linux (Easy Anti-Cheat games)", done: !linuxNeeded, on: wantLinux) { wantLinux.toggle() }
                 }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 12))
             if case .downloading(let f) = linux.phase { gamePartProgress(f, linux.status ?? "") }
             if case .installing(let f) = linux.phase { gamePartProgress(f, linux.status ?? "") }
             if let error = linux.error {

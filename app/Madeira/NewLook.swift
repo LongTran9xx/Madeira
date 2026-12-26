@@ -53,7 +53,7 @@ enum NewLook {
 struct NewLookCard: ViewModifier {
     var radius: CGFloat = 22
     func body(content: Content) -> some View {
-        content.background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        content.background(CyberTheme.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
 
@@ -1237,7 +1237,7 @@ struct NewLookStorePage: View {
                         Text(L("Change Icon")).foregroundStyle(Color.secondary)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 52)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground),
+                    .background(CyberTheme.card,
                                 in: RoundedRectangle(cornerRadius: NewLook.cardRadius, style: .continuous))
                     .contentShape(Rectangle())
                 }
@@ -1784,7 +1784,7 @@ struct LibrarySelectBar: View {
             .padItem("lib-select-go", capsule: true) { if !marked.isEmpty { select.ask(rows) } }
         }
         .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: NewLook.cardRadius, style: .continuous))
+        .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: NewLook.cardRadius, style: .continuous))
     }
 }
 

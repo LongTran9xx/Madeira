@@ -9332,7 +9332,7 @@ struct StockStartCard: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: NewLook.cardRadius, style: .continuous)
         if StockApple.stage4 {
-            content.background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+            content.background(CyberTheme.card, in: shape)
         } else if thin {
             content.background(.ultraThinMaterial, in: shape)
         } else {
@@ -9345,7 +9345,7 @@ struct StockStartCard: ViewModifier {
 struct StockStartBackground: View {
     var body: some View {
         // Dark like the screen over it (newLookLaunch sets dark and white text), also in light mode.
-        if StockApple.stage4 { Color(uiColor: .systemGroupedBackground).environment(\.colorScheme, .dark) } else { NewLookBackground() }
+        if StockApple.stage4 { CyberTheme.bg.environment(\.colorScheme, .dark) } else { NewLookBackground() }
     }
 }
 

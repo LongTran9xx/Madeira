@@ -13,6 +13,7 @@ struct MadeiraApp: App {
     /// (JITAllocator.c), so a fixed-base program over ~730 MB (Civilization VII) can load. Off
     /// otherwise: this is then exactly SwiftUI's own main().
     @MainActor static func main() {
+        CyberTheme.preferVietnamese()
         if madeira_main_stack_move_wanted() != 0 {
             _ = madeira_run_on_new_stack { MainActor.assumeIsolated { runDefaultAppMain(MadeiraApp.self) } }
         }
@@ -22,6 +23,7 @@ struct MadeiraApp: App {
     @UIApplicationDelegateAdaptor(MadeiraAppDelegate.self) private var appDelegate
 
     init() {
+        CyberTheme.applyAppearance()
         // (kill-list) switches the team turned off for this build, from the signed kept file; before anything reads a switch.
         KillList.apply()
         // (test-defaults) internal test builds (Info.plist MadeiraTestBuild = 1): queued fixes start ON, at the lowest
@@ -94,6 +96,7 @@ struct MadeiraApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .modifier(CyberRoot())
                 .background(InteractionFrameRateInstaller())   // touch frame-rate request (New library grid)
                 .modifier(ClaimGamepadEvents())
                 .modifier(FoldableFillsWindow())   // iPhone Duo: no dead column beside the library

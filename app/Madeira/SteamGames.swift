@@ -875,7 +875,7 @@ struct SteamSignInCard: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }.padding(14)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 16))
         }.buttonStyle(.plain)
             .padItem("signin:steam", cornerRadius: 16, press: signIn)
     }
@@ -1020,7 +1020,7 @@ struct SteamGameCell: View {
                     Spacer(minLength: 6)
                     pills(status, entry).fixedSize()
                 }.padding(.horizontal, 8).padding(.vertical, 5)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+                    .background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 10))
             } else if list {
                 HStack(spacing: 14) {
                     SteamGameArtwork(appID: item.id, notDownloaded: notDownloaded).frame(width: 48, height: 72)
@@ -1036,7 +1036,7 @@ struct SteamGameCell: View {
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                }.padding(10).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                }.padding(10).background(CyberTheme.card, in: RoundedRectangle(cornerRadius: 16))
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     SteamGameArtwork(appID: item.id, notDownloaded: notDownloaded).aspectRatio(2.0 / 3.0, contentMode: .fit)
@@ -1479,7 +1479,7 @@ struct SteamGameSheet: View {
                         }.padding(.vertical, 24)
                             .listRowBackground(
                                 SteamGameArtwork(appID: appID).blur(radius: 4)
-                                    .overlay(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.55))
+                                    .overlay(CyberTheme.card.opacity(0.55))
                                     .clipped()
                             )
                     }
