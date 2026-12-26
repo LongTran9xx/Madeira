@@ -1,0 +1,23 @@
+name: Tu chay lai
+on: workflow_dispatch
+permissions:
+  actions: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          while true; do
+            read -r id status result < <(gh run list -R "$R" -w build.yml -L 1 --json databaseId,status,conclusion -q '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')
+            if [ "$status" = completed ]; then
+              [ "$result" = success ] && { echo "Da co IPA"; exit 0; }
+              real=$(gh api "repos/$R/actions/runs/$id/jobs?per_page=50" -q '[.jobs[] | select((.conclusion=="failure" or .conclusion=="cancelled") and (.steps|length)>0)] | length')
+              [ "$real" != 0 ] && { echo "Loi build, xem lan chay Build IPA"; exit 1; }
+              gh run rerun "$id" --failed -R "$R" || gh run rerun "$id" -R "$R"
+            fi
+            sleep 120
+          done
