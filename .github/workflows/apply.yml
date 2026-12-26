@@ -8,9 +8,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git apply --index longtran.patch
-          git rm -q longtran.patch
+          cp capnhat.patch /tmp/c.patch
+          git fetch --depth=1 https://github.com/willfaust/Madeira.git a0a94fea375fed88535dce200149818344ee1283
+          git read-tree -u --reset FETCH_HEAD
+          git checkout HEAD -- .github/workflows/apply.yml .github/workflows/retry.yml
+          git apply --index /tmp/c.patch
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git commit -m "Ban Long Tran Port"
+          git commit -m "Cap nhat ban moi + giao dien cyberpunk"
           git push
