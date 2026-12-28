@@ -8,12 +8,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cp capnhat.patch /tmp/c.patch
-          git fetch --depth=1 https://github.com/willfaust/Madeira.git a0a94fea375fed88535dce200149818344ee1283
+          cp capnhat330.patch /tmp/c.patch
+          git fetch --depth=1 https://github.com/willfaust/Madeira.git 1f8d9b02e943d7c5a1eda4c80bb334bf7a396d09
           git read-tree -u --reset FETCH_HEAD
           git checkout HEAD -- .github/workflows/apply.yml .github/workflows/retry.yml
           git apply --index /tmp/c.patch
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git commit -m "Cap nhat ban moi + giao dien cyberpunk"
+          git commit -m "Madeira 0.3.30 Long Tran Port"
           git push
