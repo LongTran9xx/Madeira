@@ -1,0 +1,302 @@
+name: Build IPA gop
+'on':
+  workflow_dispatch: null
+permissions:
+  contents: read
+concurrency:
+  group: ipa-gop
+  cancel-in-progress: false
+env:
+  GIT_CONFIG_COUNT: ${{ vars.MADEIRA_RPMALLOC_MIRROR == '0' && '0' || '1' }}
+  GIT_CONFIG_KEY_0: url.https://github.com/camhoc/Madeira.git.insteadOf
+  GIT_CONFIG_VALUE_0: https://github.com/willfaust/rpmalloc.git
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 360
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+    - id: sdk
+      run: bash tools/build/ci-input-key.sh
+    - name: Plan env
+      run: |
+        {
+          echo "MADEIRA_PLANNED_SDK=${{ steps.sdk.outputs.key }}"
+          echo "MADEIRA_RUNTIME_SDK=${{ steps.sdk.outputs.key }}"
+          echo "MADEIRA_PLANNED_IPA=${{ steps.sdk.outputs.ipa }}"
+          echo "MADEIRA_RUNTIME_REUSE=1"
+        } >> "$GITHUB_ENV"
+    - name: Tools
+      run: |
+        brew install meson ninja bison || true
+        echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+        xcodebuild -downloadComponent MetalToolchain
+    - id: cache-mingw
+      uses: actions/cache@v4
+      with:
+        key: mingw-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build/setup-llvm-mingw.sh') }}
+        path: toolchains/llvm-mingw-*
+    - id: cache-llvm
+      uses: actions/cache/restore@v4
+      with:
+        key: plan19-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.key }}-llvm-ios-15.0.7-${{ hashFiles('tools/build/build-llvm-ios.sh') }}
+        path: |
+          toolchains/llvm-ios-build/.madeira-cache.sha256
+          toolchains/llvm-ios-build/lib/*.a
+          toolchains/llvm-ios-build/include
+          toolchains/llvm-project/llvm/include
+    - name: Build LLVM for iOS
+      if: steps.cache-llvm.outputs.cache-hit != 'true'
+      run: |
+        brew install ninja || true
+        tools/build/build-llvm-ios.sh
+    - name: Save LLVM
+      if: steps.cache-llvm.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: plan19-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.key }}-llvm-ios-15.0.7-${{ hashFiles('tools/build/build-llvm-ios.sh') }}
+        path: |
+          toolchains/llvm-ios-build/.madeira-cache.sha256
+          toolchains/llvm-ios-build/lib/*.a
+          toolchains/llvm-ios-build/include
+          toolchains/llvm-project/llvm/include
+    - name: Free disk space
+      run: |
+        find toolchains/llvm-ios-build -name '*.o' -delete 2>/dev/null || true
+        df -h .
+    - id: key-fex
+      run: echo "key=fex-ios-$(git rev-parse HEAD:FEX)-${{ hashFiles('tools/build/build-fex-ios.sh', 'build/fex-ios/build.sh', 'build/fex-patches/**') }}" >> "$GITHUB_OUTPUT"
+    - id: cache-fex
+      uses: actions/cache/restore@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-${{ steps.key-fex.outputs.key }}
+        path: |
+          FEX/build-ios
+          !FEX/build-ios/**/*.o
+    - name: Build FEX for iOS
+      if: steps.cache-fex.outputs.cache-hit != 'true'
+      run: |
+        brew install ninja || true
+        git submodule update --init --recursive --depth 1 FEX
+        tools/build/build-fex-ios.sh
+    - name: Save FEX
+      if: steps.cache-fex.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-${{ steps.key-fex.outputs.key }}
+        path: |
+          FEX/build-ios
+          !FEX/build-ios/**/*.o
+    - id: key-i386
+      run: echo "key=i386-windows-$(git rev-parse HEAD:wine)-$(git rev-parse HEAD:dxmt)-${{ hashFiles('build/wine-i386/**', 'third-party/cnc-ddraw/**', 'third-party/d3d8to9/**', 'build/dxmt-patches/**', 'tools/build/setup-llvm-mingw.sh', 'tools/build/build-shader-headers.sh') }}" >> "$GITHUB_OUTPUT"
+    - id: cache-i386
+      uses: actions/cache/restore@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-${{ steps.key-i386.outputs.key }}
+        path: app/Madeira/i386-windows
+    - name: Build the 32-bit (i386) Windows DLLs
+      if: steps.cache-i386.outputs.cache-hit != 'true'
+      run: |
+        brew install meson ninja bison || true
+        export PATH="$(brew --prefix bison)/bin:$PATH"
+        git submodule update --init --depth 1 wine
+        git submodule update --init --recursive --depth 1 dxmt
+        tools/build/setup-llvm-mingw.sh
+        # DXMT's i386 build compiles Metal shaders: it needs the Metal toolchain
+        # and the Xcode 27 atomic fix that build-shader-headers.sh applies.
+        xcodebuild -downloadComponent MetalToolchain
+        tools/build/build-shader-headers.sh
+        build/wine-i386/build.sh
+    - name: Save i386
+      if: steps.cache-i386.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-${{ steps.key-i386.outputs.key }}
+        path: app/Madeira/i386-windows
+    - id: pins
+      run: |
+        echo "wine=$(git rev-parse HEAD:wine)" >> "$GITHUB_OUTPUT"
+        echo "dxmt=$(git rev-parse HEAD:dxmt)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-deps-v2-${{ hashFiles('build/gnutls-ios/**', 'build/ffmpeg/build.sh', 'build/ffmpeg/src/**', 'build/freetype-ios/build.sh', 'tools/build/build-freetype-ios.sh', 'tools/build/setup-llvm-mingw.sh') }}
+        path: |
+          toolchains/llvm-mingw-*
+          toolchains/gnutls-ios
+          build/gnutls-ios/obj/*.done
+          toolchains/ffmpeg-ios
+          build/ffmpeg/obj
+          build/freetype-ios/build
+          research/freetype
+    - id: cache-gnutls
+      uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-gnutls-${{ hashFiles('build/gnutls-ios/build.sh', 'build/gnutls-ios/src/**', 'tools/build/sync-gnutls-libs.sh') }}
+        path: |
+          toolchains/gnutls-ios
+          build/gnutls-ios/obj/*.done
+    - id: cache-ffmpeg
+      uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-ffmpeg-${{ hashFiles('build/ffmpeg/build.sh', 'build/ffmpeg/src/**') }}
+        path: |
+          toolchains/ffmpeg-ios
+          build/ffmpeg/obj
+    - id: cache-freetype
+      uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-freetype-${{ hashFiles('build/freetype-ios/build.sh', 'tools/build/build-freetype-ios.sh') }}
+        path: |
+          build/freetype-ios/build
+          research/freetype
+    - id: cache-rppairing
+      uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.rust }}-rppairing-${{ hashFiles('build/rppairing-ios/**', '.cargo/**', 'rust-toolchain', 'rust-toolchain.toml') }}
+        path: |
+          app/Madeira/libmadeira_rppairing.a
+          app/Madeira/legal/LICENSES-rppairing-crates.txt
+    - id: cache-xodus
+      uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.rust }}-xodus-${{ hashFiles('build/xodus-ios/**', '.cargo/**', 'rust-toolchain', 'rust-toolchain.toml') }}
+        path: |
+          app/Madeira/libmadeira_xodus.a
+    - uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.key }}-wine-host-${{ steps.pins.outputs.wine }}-${{ hashFiles('tools/build/build-wine.sh', 'tools/build/setup-llvm-mingw.sh') }}
+        path: |
+          wine/build-macos
+          wine/build-arm64ec
+    - uses: actions/cache@v4
+      with:
+        key: plan19-${{ steps.sdk.outputs.graphics }}-dxmt-ios-${{ steps.pins.outputs.dxmt }}-${{ steps.pins.outputs.wine }}-${{ hashFiles('build/dxmt-ios/build.sh', 'build/dxmt-patches/**', 'tools/build/build-dxmt-ios.sh', 'tools/build/build-shader-headers.sh', 'tools/build/build-llvm-ios.sh', 'build/madeira-d3d12/deps.sh', 'madeira-d3d12/src/**', 'madeira-d3d12/tests/native/**', 'madeira-d3d12/third_party/**', 'app/Madeira/d3d12/**') }}
+        path: |
+          app/Madeira/libdxmt_combined.a
+          build/dxmt-ios/shader-headers
+    - id: rk-dock
+      run: python3 tools/build/runtime-components.py key dock >> "$GITHUB_OUTPUT"
+    - id: rc-dock
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-dock.outputs.key }}
+        path: .runtime-cache/dock
+    - name: Runtime dock
+      run: python3 tools/build/runtime-components.py build dock
+    - name: Save dock
+      if: steps.rc-dock.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-dock.outputs.key }}
+        path: .runtime-cache/dock
+    - id: rk-windows
+      run: python3 tools/build/runtime-components.py key windows >> "$GITHUB_OUTPUT"
+    - id: rc-windows
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-windows.outputs.key }}
+        path: .runtime-cache/windows
+    - name: Runtime windows
+      run: python3 tools/build/runtime-components.py build windows
+    - name: Save windows
+      if: steps.rc-windows.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-windows.outputs.key }}
+        path: .runtime-cache/windows
+    - id: rk-moltenvk
+      run: python3 tools/build/runtime-components.py key moltenvk >> "$GITHUB_OUTPUT"
+    - id: rc-moltenvk
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-moltenvk.outputs.key }}
+        path: .runtime-cache/moltenvk
+    - name: Runtime moltenvk
+      run: python3 tools/build/runtime-components.py build moltenvk
+    - name: Save moltenvk
+      if: steps.rc-moltenvk.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-moltenvk.outputs.key }}
+        path: .runtime-cache/moltenvk
+    - id: rk-zink
+      run: python3 tools/build/runtime-components.py key zink >> "$GITHUB_OUTPUT"
+    - id: rc-zink
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-zink.outputs.key }}
+        path: .runtime-cache/zink
+    - name: Runtime zink
+      run: python3 tools/build/runtime-components.py build zink
+    - name: Save zink
+      if: steps.rc-zink.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-zink.outputs.key }}
+        path: .runtime-cache/zink
+    - id: rk-mesa-d3d12
+      run: python3 tools/build/runtime-components.py key mesa-d3d12 >> "$GITHUB_OUTPUT"
+    - id: rc-mesa-d3d12
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-mesa-d3d12.outputs.key }}
+        path: .runtime-cache/mesa-d3d12
+    - name: Runtime mesa-d3d12
+      run: python3 tools/build/runtime-components.py build mesa-d3d12
+    - name: Save mesa-d3d12
+      if: steps.rc-mesa-d3d12.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-mesa-d3d12.outputs.key }}
+        path: .runtime-cache/mesa-d3d12
+    - id: rk-vulkan-pe
+      run: python3 tools/build/runtime-components.py key vulkan-pe >> "$GITHUB_OUTPUT"
+    - id: rc-vulkan-pe
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-vulkan-pe.outputs.key }}
+        path: .runtime-cache/vulkan-pe
+    - name: Runtime vulkan-pe
+      run: python3 tools/build/runtime-components.py build vulkan-pe
+    - name: Save vulkan-pe
+      if: steps.rc-vulkan-pe.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-vulkan-pe.outputs.key }}
+        path: .runtime-cache/vulkan-pe
+    - id: rk-kosmickrisp
+      run: python3 tools/build/runtime-components.py key kosmickrisp >> "$GITHUB_OUTPUT"
+    - id: rc-kosmickrisp
+      uses: actions/cache/restore@v4
+      with:
+        key: ${{ steps.rk-kosmickrisp.outputs.key }}
+        path: .runtime-cache/kosmickrisp
+    - name: Runtime kosmickrisp
+      run: python3 tools/build/runtime-components.py build kosmickrisp
+    - name: Save kosmickrisp
+      if: steps.rc-kosmickrisp.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ steps.rk-kosmickrisp.outputs.key }}
+        path: .runtime-cache/kosmickrisp
+    - name: Build IPA
+      run: tools/build-ipa.sh
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Madeira-ipa
+        path: dist/Madeira.ipa
+        if-no-files-found: error
+        overwrite: true
+        compression-level: 0
