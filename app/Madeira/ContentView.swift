@@ -1894,6 +1894,8 @@ struct ContentView: View {
             .modifier(MemoryPlusNoticeHost(held: $memoryPlusHeld) { launchLibraryEntry($0) })
             .modifier(SteamClientNeedSheet(need: $steamClientNeed) { launchLibraryEntry($0, again: true) })
             .modifier(SteamWebHelperNeedSheet(need: $steamWebHelperNeed) { launchLibraryEntry($0, again: true) })
+            // The first time a controller connects: did it shake? (pad-rumble-ask, ControllersSettings.swift)
+            .modifier(PadRumbleAskHost(free: { LibraryModel.shared.quietForAsking }))
             // CS_DEBUGGED without a debugger (JIT enabled outside Madeira): offer Madeira's own request.
             .alert("Enable JIT", isPresented: Binding(get: { library.jitNotice != nil },
                                                       set: { if !$0 { library.jitNotice = nil } })) {
@@ -4482,6 +4484,7 @@ struct ContentView: View {
                     if HuntLaunchEnd.on, dockLaunch.dock { MadeiraDockModel.shared.startFailed() }   // (hunt-launch-end)
                     // No game: put back the Cellular Data and VPN that the Madeira JIT shortcut changed.
                     JITNetworkShortcut.shared.restoreIfNeeded {}
+                    BuiltinVPN.shared.stop()
                 }
                 return
             }
@@ -4531,6 +4534,7 @@ struct ContentView: View {
             // gone, so put them back now: running the shortcut leaves Madeira for a
             // moment, which is safe only before Wine starts drawing.
             JITNetworkShortcut.restoreBlocking()
+            BuiltinVPN.stopBlocking()   // (builtin-vpn) the same for Madeira's own VPN
 
             func giveUp() {
                 logStore.log("[launch] stopped on the starting screen: Wine is not started")
@@ -4879,6 +4883,11 @@ struct ContentView: View {
                 }
                 try MadeiraDock.writeHandoff(account: signIn.accountName, token: signIn.refreshToken, appID: game.id)
             } catch { fail(error); return }
+            // (paradox-own-program) A game behind Paradox's launcher: its own program, before anything below asks for the choice.
+            if let entry = steamEntry, let own = DockStartProgram.noteParadox(game.id, launcher: entry.program, folder: installFolder) {
+                LogStore.shared.log("[paradox-own-program] app=\(game.id) launcher=\(entry.program) names \(own); "
+                                    + "starts=\(DockStartProgram.chosen(game.id) ?? "steam") (off: env.MADEIRA_DOCK_START_PARADOX = 0)")
+            }
             // unity-dock-allocator: -systemallocator for a Unity game that needs it (env.MADEIRA_UNITY_SYSTEM_ALLOCATOR).
             let unityArguments = LibraryEntry.dockArguments(LaunchArgumentText.plain(profile?.arguments ?? ""), folder: installFolder,
                                                             program: DockStartProgram.chosen(game.id) ?? steamEntry?.program,
@@ -4907,7 +4916,14 @@ struct ContentView: View {
                              + "(off: env.MADEIRA_DOCK_KEEP_LAUNCHER = 0)")
             }
             if let launcher = steamEntry?.program {
-                let outcome = DockStartProgram.apply(launcher: launcher, program: program, folder: installFolder,
+                // (dock-start-helper) Lords of the Fallen without Easy Anti-Cheat, when the player turned it on (offline only).
+                let helper = DockStartProgram.usesHelper(game.id, program)
+                if helper {
+                    let entries = (options ?? []).map { "\($0.index.map { String($0) } ?? "-"):\($0.executable) args=\($0.arguments.isEmpty ? "-" : $0.arguments)" }
+                    logStore.log("[dock-start-helper] app=\(game.id) starts \(program ?? "") in its own folder, offline only; Steam's entries: "
+                                 + "\(entries.joined(separator: " | ")) (off: Steam starts > Steam's choice)")
+                }
+                let outcome = DockStartProgram.apply(launcher: launcher, program: program, folder: installFolder, helper: helper,
                                                    dllLinks: MadeiraConfig.flag("MADEIRA_DOCK_START_DLL_LINKS"),
                                                    unityData: MadeiraConfig.flag("MADEIRA_DOCK_START_UNITY_DATA"))
                 if case .failed(let why) = outcome {

@@ -13,11 +13,7 @@
 **Madeira runs Windows PC games on your iPhone or iPad.** No jailbreak, free and open source.
 
 <p align="center">
-  <img src="docs/assets/screenshots/tour.webp" alt="Madeira in motion: the library, a game's page, the store, then twelve games being played and many more. Gameplay recorded by EmuByte, bouza, New_Latverian, Brian, Laio, Link, Uker and danielvolt." width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/assets/screenshots/more-games.webp" alt="Twenty more games being played in Madeira, from Counter-Strike 2 and Call of Duty: Black Ops III to Viewfinder. Each clip names the player who recorded it." width="100%">
+  <img src="docs/assets/screenshots/madeira.avif" alt="Madeira in motion: the library, a game's page and the store, then twenty games being played, from Counter-Strike 2 and Call of Duty: Black Ops III to Viewfinder. Each clip names the player who recorded it." width="100%">
 </p>
 
 ## Guides
@@ -26,12 +22,12 @@ Tap a guide. The clips show where to tap.
 
 <table>
 <tr>
-<td align="center" valign="top" width="50%"><a href="docs/guides/01-install-madeira.md"><b>Install Madeira</b><br><br><img src="docs/guides/clips/g01-3.webp" alt="Install Madeira" width="150"></a></td>
-<td align="center" valign="top" width="50%"><a href="docs/guides/02-steam-sign-in.md"><b>Sign in to Steam</b><br><br><img src="docs/guides/clips/g02-1.webp" alt="Sign in to Steam" width="150"></a></td>
+<td align="center" valign="top" width="50%"><a href="docs/guides/01-install-madeira.md"><b>Install Madeira</b><br><br><img src="docs/guides/clips/01-6.webp" alt="Install Madeira" width="150"></a></td>
+<td align="center" valign="top" width="50%"><a href="docs/guides/02-steam-sign-in.md"><b>Sign in to Steam</b><br><br><img src="docs/guides/clips/02-1.webp" alt="Sign in to Steam" width="150"></a></td>
 </tr>
 <tr>
-<td align="center" valign="top" width="50%"><a href="docs/guides/11-add-a-game.md"><b>Add a game</b><br><br><img src="docs/guides/clips/g11-4.webp" alt="Add a game" width="150"></a></td>
-<td align="center" valign="top" width="50%"><a href="docs/guides/03-steam-starts-and-launch-options.md"><b>Fix a game that closes</b><br><br><img src="docs/guides/clips/g03-1.webp" alt="Fix a game that closes" width="150"></a></td>
+<td align="center" valign="top" width="50%"><a href="docs/guides/11-add-a-game.md"><b>Add a game</b><br><br><img src="docs/guides/clips/11-3.webp" alt="Add a game" width="150"></a></td>
+<td align="center" valign="top" width="50%"><a href="docs/guides/03-steam-starts-and-launch-options.md"><b>Fix a game that closes</b><br><br><img src="docs/guides/clips/03-1.webp" alt="Fix a game that closes" width="150"></a></td>
 </tr>
 </table>
 

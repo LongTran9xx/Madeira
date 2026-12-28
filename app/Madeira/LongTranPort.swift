@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Long Trần Port: credit, liên kết và giao diện cyberpunk.
 
+import AVFoundation
+import CoreImage
 import SwiftUI
 import UIKit
 
@@ -31,7 +33,7 @@ enum CyberTheme {
 
 struct CyberRoot: ViewModifier {
     func body(content: Content) -> some View {
-        content.tint(CyberTheme.cyan).preferredColorScheme(.dark)
+        content.listStyle(.grouped).tint(CyberTheme.cyan).preferredColorScheme(.dark)
     }
 }
 
@@ -56,13 +58,6 @@ struct CyberBackground: View {
 
 /// Chữ "Long Trần Port" 7 sắc cầu vồng và 3 nút liên kết.
 struct LongTranCredit: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let rainbow: [Color] = [
-        .red, .orange, .yellow, .green, .blue,
-        Color(red: 0.29, green: 0.0, blue: 0.85),   // chàm
-        Color(red: 0.65, green: 0.2, blue: 1.0),    // tím
-    ]
     private static let links: [(title: String, icon: String, url: String, color: Color)] = [
         ("Trang chủ", "house.fill", "https://game-port-ios.pages.dev", CyberTheme.cyan),
         ("Nhóm Telegram", "paperplane.fill", "https://t.me/gameportiosipad", CyberTheme.magenta),
@@ -71,19 +66,7 @@ struct LongTranCredit: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-                let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-                let shift = CGFloat((t / 4).truncatingRemainder(dividingBy: 1))
-                Text(verbatim: "Long Trần Port")
-                    .font(.system(size: 34, weight: .black, design: .rounded))
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    // Dải màu lặp hai lần để trượt liền mạch.
-                    .foregroundStyle(LinearGradient(
-                        colors: Self.rainbow + Self.rainbow + [.red],
-                        startPoint: UnitPoint(x: shift - 1, y: 0.5),
-                        endPoint: UnitPoint(x: shift + 1, y: 0.5)))
-                    .shadow(color: CyberTheme.magenta.opacity(0.6), radius: 10)
-            }
+            LongTranLogo()
             VStack(spacing: 10) {
                 ForEach(Self.links, id: \.url) { item in
                     if let url = URL(string: item.url) {
@@ -132,6 +115,7 @@ struct CyberRowBackground: View {
             .fill(CyberTheme.card)
             .overlay(CyberCut().strokeBorder(CyberTheme.cyan.opacity(0.55), lineWidth: 1))
             .padding(.vertical, 2)
+            .padding(.horizontal, 8)
     }
 }
 
@@ -154,5 +138,91 @@ struct CyberButtonStyle: ButtonStyle {
             .overlay(CyberCut().strokeBorder(CyberTheme.cyan, lineWidth: 1.5))
             .contentShape(CyberCut())
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Logo động "Long Trần Port": video lặp mãi, nền trong suốt, có nút loa nhỏ.
+struct LongTranLogo: View {
+    @AppStorage("ltpLogoSound") private var sound = false
+
+    var body: some View {
+        LongTranVideo(muted: !sound)
+            .aspectRatio(720.0 / 402.0, contentMode: .fit)
+            .frame(maxWidth: 520)
+            .accessibilityLabel(Text(verbatim: "Long Trần Port"))
+            .overlay(alignment: .bottomTrailing) {
+                Button { sound.toggle() } label: {
+                    Image(systemName: sound ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(CyberTheme.cyan)
+                        .frame(width: 28, height: 28)
+                        .background(CyberTheme.card, in: CyberCut(cut: 6))
+                        .overlay(CyberCut(cut: 6).strokeBorder(CyberTheme.cyan, lineWidth: 1))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: sound ? "Tắt tiếng logo" : "Bật tiếng logo"))
+            }
+    }
+}
+
+struct LongTranVideo: UIViewRepresentable {
+    let muted: Bool
+    func makeUIView(context: Context) -> LongTranPlayerView { LongTranPlayerView() }
+    func updateUIView(_ view: LongTranPlayerView, context: Context) { view.player.isMuted = muted }
+}
+
+/// Video xếp chồng: nửa trên là màu, nửa dưới là độ trong suốt.
+final class LongTranPlayerView: UIView {
+    override static var layerClass: AnyClass { AVPlayerLayer.self }
+    let player = AVPlayer()
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        player.isMuted = true
+        player.actionAtItemEnd = .none
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        guard let url = Bundle.main.url(forResource: "ltp_logo", withExtension: "mp4"),
+              let playerLayer = layer as? AVPlayerLayer else { return }
+        let asset = AVURLAsset(url: url)
+        let composition = AVMutableVideoComposition(asset: asset, applyingCIFiltersWithHandler: { request in
+            let source = request.sourceImage
+            let width = source.extent.width, half = source.extent.height / 2
+            let color = source.cropped(to: CGRect(x: 0, y: half, width: width, height: half))
+                .transformed(by: CGAffineTransform(translationX: 0, y: -half))
+            let mask = source.cropped(to: CGRect(x: 0, y: 0, width: width, height: half))
+            let output = color.applyingFilter("CIBlendWithMask", parameters: [
+                "inputBackgroundImage": CIImage(color: .clear).cropped(to: mask.extent),
+                "inputMaskImage": mask,
+            ])
+            request.finish(with: output, context: nil)
+        })
+        composition.renderSize = CGSize(width: 720, height: 402)
+        let item = AVPlayerItem(asset: asset)
+        item.videoComposition = composition
+        player.replaceCurrentItem(with: item)
+        playerLayer.player = player
+        playerLayer.videoGravity = .resizeAspect
+        playerLayer.pixelBufferAttributes = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        NotificationCenter.default.addObserver(self, selector: #selector(restart), name: .AVPlayerItemDidPlayToEndTime, object: item)
+        NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func restart() {
+        player.seek(to: .zero)
+        resume()
+    }
+
+    @objc private func resume() {
+        if window != nil { player.play() }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { player.pause() } else { player.play() }
     }
 }
