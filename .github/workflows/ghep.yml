@@ -32,7 +32,7 @@ jobs:
           unzip -q "Madeira-$V.ipa" -d official
           # chi them file con thieu, khong ghi de file da viet hoa
           rsync -a --ignore-existing --itemize-changes --exclude '/_CodeSignature' official/Payload/Madeira.app/ "$APP/" | grep '^>f' > added.txt || true
-          echo "Da them $(wc -l < added.txt) file:"; cut -c13- added.txt | head -80
+          echo "Da them $(wc -l < added.txt) file:"
           codesign --force --sign - --entitlements app/Madeira/Madeira.entitlements "$APP"
           (cd mine && zip -qry ../out/Madeira-LongTranPort.ipa Payload)
           ls -lh out
