@@ -56,7 +56,7 @@ struct NewLookCard: ViewModifier {
     func body(content: Content) -> some View {
         content.background(overArt ? Color.black.opacity(0.45) : CyberTheme.card,
                            in: CyberCut(cut: 16))
-            .overlay(CyberCut(cut: 16).strokeBorder(CyberTheme.cyan.opacity(0.55), lineWidth: 1))
+            .overlay(CyberFrameBorder(cut: 16))
     }
 }
 
@@ -2350,7 +2350,7 @@ struct NewLookSettingsList: View {
             Section {
                 LongTranCredit()
                     .padding(.vertical, 8)
-                    .listRowBackground(Color.clear)
+                    .listRowBackground(CyberRowBackground())
                     .listRowSeparator(.hidden)
             }
             Section {

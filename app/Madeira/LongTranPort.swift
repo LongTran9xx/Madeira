@@ -10,8 +10,15 @@ enum CyberTheme {
     static let cyan = Color(red: 0.00, green: 0.94, blue: 1.00)
     static let magenta = Color(red: 1.00, green: 0.17, blue: 0.84)
     static let yellow = Color(red: 0.99, green: 0.93, blue: 0.04)
-    static let bg = Color(red: 0.035, green: 0.020, blue: 0.090)
-    static let card = Color(red: 0.090, green: 0.060, blue: 0.180)
+    static let bg = Color(red: 0.027, green: 0.012, blue: 0.067)
+    static let card = Color(red: 0.110, green: 0.078, blue: 0.251)
+    static let button = Color(red: 0.071, green: 0.031, blue: 0.165)
+    static let purple = Color(red: 0.650, green: 0.302, blue: 0.941)
+    static let gold = Color(red: 0.961, green: 0.902, blue: 0.388)
+    static let teal = Color(red: 0.227, green: 0.498, blue: 0.620)
+    /// Viền tím, sáng vàng ở giữa cạnh trên và dưới.
+    static let border = LinearGradient(colors: [purple, purple, gold, purple, purple],
+                                       startPoint: .leading, endPoint: .trailing)
 
     /// Lần đầu mở app: chọn tiếng Việt (người dùng vẫn đổi được trong Cài đặt iOS).
     static func preferVietnamese() {
@@ -70,21 +77,39 @@ struct LongTranCredit: View {
             VStack(spacing: 10) {
                 ForEach(Self.links, id: \.url) { item in
                     if let url = URL(string: item.url) {
-                        Link(destination: url) {
-                            Label { Text(verbatim: item.title) } icon: { Image(systemName: item.icon) }
-                                .font(.headline)
-                                .frame(maxWidth: .infinity, minHeight: 46)
-                                .foregroundStyle(item.color)
-                                .background(item.color.opacity(0.12), in: CyberCut())
-                                .overlay(CyberCut().strokeBorder(item.color, lineWidth: 1.5))
-                                .shadow(color: item.color.opacity(0.45), radius: 6)
-                        }
-                        .buttonStyle(.plain)
+                        Link(destination: url) { LongTranLinkRow(title: item.title, icon: item.icon) }
+                            .buttonStyle(.plain)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+struct LongTranLinkRow: View {
+    let title: String
+    let icon: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color.black)
+                .frame(width: 30, height: 30)
+                .background(CyberTheme.cyan, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            Text(verbatim: title).font(.body.weight(.semibold)).foregroundStyle(Color.white)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .background(CyberTheme.button, in: CyberCut())
+        .overlay(CyberCut().strokeBorder(CyberTheme.border, lineWidth: 1.2))
+        .overlay(alignment: .topLeading) {
+            Rectangle().fill(CyberTheme.purple).frame(width: 18, height: 2).padding(.leading, 12).padding(.top, 4)
+        }
+        .shadow(color: CyberTheme.purple.opacity(0.45), radius: 4)
+        .contentShape(Rectangle())
     }
 }
 
@@ -108,12 +133,29 @@ struct CyberCut: InsettableShape {
     func inset(by amount: CGFloat) -> CyberCut { var s = self; s.inset += amount; return s }
 }
 
-/// Nền một mục cài đặt: thẻ vát cạnh viền neon.
+/// Viền đôi: viền ngoài tím - vàng phát sáng, viền trong xanh ngọc.
+struct CyberFrameBorder: View {
+    var cut: CGFloat = 14
+
+    var body: some View {
+        ZStack {
+            CyberCut(cut: cut)
+                .strokeBorder(CyberTheme.border, lineWidth: 1.5)
+                .shadow(color: CyberTheme.purple.opacity(0.7), radius: 4)
+            CyberCut(cut: cut - 3)
+                .strokeBorder(CyberTheme.teal.opacity(0.8), lineWidth: 1)
+                .padding(6)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Nền một mục cài đặt: thẻ chàm vát cạnh, viền đôi.
 struct CyberRowBackground: View {
     var body: some View {
-        CyberCut()
+        CyberCut(cut: 14)
             .fill(CyberTheme.card)
-            .overlay(CyberCut().strokeBorder(CyberTheme.cyan.opacity(0.55), lineWidth: 1))
+            .overlay(CyberFrameBorder())
             .padding(.vertical, 2)
             .padding(.horizontal, 8)
     }
@@ -133,9 +175,10 @@ struct CyberButtonStyle: ButtonStyle {
         configuration.label
             .padding(.horizontal, 18)
             .frame(minHeight: 46)
-            .foregroundStyle(filled ? Color.black : CyberTheme.cyan)
-            .background(filled ? CyberTheme.cyan : CyberTheme.cyan.opacity(0.12), in: CyberCut())
-            .overlay(CyberCut().strokeBorder(CyberTheme.cyan, lineWidth: 1.5))
+            .foregroundStyle(filled ? Color.black : Color.white)
+            .background(filled ? CyberTheme.cyan : CyberTheme.button, in: CyberCut())
+            .overlay(CyberCut().strokeBorder(CyberTheme.border, lineWidth: 1.5))
+            .shadow(color: CyberTheme.purple.opacity(0.5), radius: 4)
             .contentShape(CyberCut())
             .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.6 : 1)
     }
@@ -154,10 +197,10 @@ struct LongTranLogo: View {
                 Button { sound.toggle() } label: {
                     Image(systemName: sound ? "speaker.wave.2.fill" : "speaker.slash.fill")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(CyberTheme.cyan)
+                        .foregroundStyle(Color.white)
                         .frame(width: 28, height: 28)
-                        .background(CyberTheme.card, in: CyberCut(cut: 6))
-                        .overlay(CyberCut(cut: 6).strokeBorder(CyberTheme.cyan, lineWidth: 1))
+                        .background(CyberTheme.button, in: Circle())
+                        .overlay(Circle().strokeBorder(CyberTheme.purple, lineWidth: 1))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
