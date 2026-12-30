@@ -1,0 +1,43 @@
+name: Ghep tinh nang
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ghep:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lay IPA da build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w build-gop.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          [ -n "$id" ] || { echo "Chua co lan Build IPA gop nao thanh cong"; exit 1; }
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -D built
+      - name: Ghep phan con thieu tu IPA goc
+        run: |
+          set -euo pipefail
+          mine=$(find "$PWD/built" -name '*.ipa' | head -1)
+          [ -n "$mine" ]
+          mkdir mine official out
+          unzip -q "$mine" -d mine
+          APP=mine/Payload/Madeira.app
+          V=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+          echo "Phien ban: $V"
+          base=https://github.com/willfaust/Madeira/releases/download/v$V
+          curl -fsSL -o "Madeira-$V.ipa" "$base/Madeira-$V.ipa"
+          curl -fsSL -o sum.txt "$base/Madeira-$V.ipa.sha256"
+          [ "$(shasum -a 256 "Madeira-$V.ipa" | cut -d' ' -f1)" = "$(cut -d' ' -f1 sum.txt)" ]
+          unzip -q "Madeira-$V.ipa" -d official
+          # chi them file con thieu, khong ghi de file da viet hoa
+          rsync -a --ignore-existing --itemize-changes --exclude '/_CodeSignature' official/Payload/Madeira.app/ "$APP/" | grep '^>f' > added.txt || true
+          echo "Da them $(wc -l < added.txt) file:"; cut -c13- added.txt | head -80
+          codesign --force --sign - --entitlements app/Madeira/Madeira.entitlements "$APP"
+          (cd mine && zip -qry ../out/Madeira-LongTranPort.ipa Payload)
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Madeira-day-du
+          path: out/Madeira-LongTranPort.ipa
+          compression-level: 0
